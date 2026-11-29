@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Geo-Shadow Navigator – Assiut University</title>
+    <meta name="description" content="Dynamic shadow-based walking navigation for Assiut University campus.">
+    <meta name="color-scheme" content="only light">
+    <meta name="darkreader-lock">
+    <link rel="icon" href="data:,">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+
+<body>
+    <main class="map-stage">
+        <div id="map" class="map" aria-label="3D map of Assiut University campus"></div>
+
+        <ul class="legend" aria-label="Map legend">
+            <li>
+                <button type="button" class="legend__item is-on" data-layer="buildings" aria-pressed="true">
+                    <svg class="legend__icon" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M12 2 3 6.8v10.4L12 22l9-4.8V6.8L12 2Z" fill="currentColor" opacity=".35" />
+                        <path d="M12 2 3 6.8l9 4.9 9-4.9L12 2Z" fill="currentColor" opacity=".6" />
+                        <path d="M12 11.7V22l9-4.8V6.8l-9 4.9Z" fill="currentColor" />
+                    </svg>
+                    <span>3D Buildings</span>
+                </button>
+            </li>
+            <li>
+                <button type="button" class="legend__item is-on" data-layer="trees" aria-pressed="true">
+                    <span class="legend__dot legend__dot--tree" aria-hidden="true"></span>
+                    <span>3D Tree Canopies</span>
+                </button>
+            </li>
+            <li>
+                <button type="button" class="legend__item is-on" data-layer="shadows" aria-pressed="true">
+                    <span class="legend__dot legend__dot--shadow" aria-hidden="true"></span>
+                    <span>Temporal Shadow (<span data-bind="legend-time">09:00 AM</span>)</span>
+                </button>
+            </li>
+        </ul>
+
+        <div class="map-controls">
+            <div class="map-controls__group" role="group" aria-label="Zoom">
+                <button type="button" class="map-btn" id="zoom-in" aria-label="Zoom in">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2"
+                            stroke-linecap="round" />
+                    </svg>
+                </button>
+                <button type="button" class="map-btn" id="zoom-out" aria-label="Zoom out">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Label and text are kept in sync by app.js (syncTiltButton) -->
+            <button type="button" class="map-btn map-btn--text" id="toggle-3d"
+                aria-label="Switch to 2D view">2D</button>
+
+            <button type="button" class="map-btn map-btn--round" id="compass" aria-label="Reset bearing to north">
+                <svg class="compass__needle" viewBox="0 0 32 32" aria-hidden="true">
+                    <path d="M16 3 21 16H11L16 3Z" fill="#E5483B" />
+                    <path d="M16 29 11 16h10L16 29Z" fill="#9AA5B4" />
+                    <circle cx="16" cy="16" r="2" fill="#fff" stroke="#5B6675" />
+                </svg>
+            </button>
+        </div>
+
+        <div class="watermark" aria-hidden="true">
+            <strong>GEO-SHADOW NAVIGATOR</strong>
+            <span>ASSIUT UNIVERSITY</span>
+        </div>
+    </main>
+
+    <aside class="sidebar">
+        <div class="sidebar__body">
+            <header class="brand">
+                <svg class="brand__pin" viewBox="0 0 24 24" aria-hidden="true">
+                    <path fill="#8fa2be" fill-rule="evenodd" clip-rule="evenodd"
+                        d="M12 2C7.86 2 4.5 5.36 4.5 9.5C4.5 14.85 11.16 21.14 11.45 21.41C11.76 21.7 12.24 21.7 12.55 21.41C12.84 21.14 19.5 14.85 19.5 9.5C19.5 5.36 16.14 2 12 2ZM12 12.5C10.34 12.5 9 11.16 9 9.5C9 7.84 10.34 6.5 12 6.5C13.66 6.5 15 7.84 15 9.5C15 11.16 13.66 12.5 12 12.5Z" />
+                </svg>
+                <div>
+                    <h1 class="brand__title">Geo-Shadow Navigator</h1>
+                    <p class="brand__subtitle">Dynamic Shadow-Based Navigation</p>
+                </div>
+            </header>
+
+            <section class="panel panel--controls" aria-label="Route controls">
+                <div>
+                    <h2 class="group__title">Route Search</h2>
+
+                    <div class="route-fields">
+                        <div class="field">
+                            <label class="field__label" for="start">Start</label>
+                            <input class="field__input" type="text" id="start" value="My Location" list="entrances"
+                                autocomplete="off">
+                        </div>
+
+                        <button type="button" class="swap-btn" id="swap" aria-label="Swap start and end">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M8 4v16M8 4 4.5 7.5M8 4l3.5 3.5M16 20V4m0 16-3.5-3.5M16 20l3.5-3.5" fill="none"
+                                    stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                    stroke-linejoin="round" />
+                            </svg>
+                        </button>
+
+                        <div class="field">
+                            <label class="field__label" for="end">End</label>
+                            <input class="field__input" type="text" id="end"
+                                value="Faculty of Computers &amp; Information" list="entrances" autocomplete="off">
+                        </div>
+                    </div>
+
+                    <datalist id="entrances"></datalist>
+                </div>
+
+                <div>
+                    <div class="group__head">
+                        <h2 class="group__title">Departure Time</h2>
+                        <p class="sun-readout">
+                            <span title="Sun azimuth (degrees clockwise from north)">Az <strong
+                                    data-bind="sun-az">—</strong></span>
+                            <span title="Sun elevation above the horizon">El <strong
+                                    data-bind="sun-el">—</strong></span>
+                        </p>
+                    </div>
+
+                    <div class="slider">
+                        <output class="slider__tooltip" id="time-tooltip" for="time-slider">09:00 AM</output>
+                        <input class="slider__input" type="range" id="time-slider" min="480" max="960" step="15"
+                            value="540" aria-label="Departure time between 08:00 AM and 04:00 PM">
+                        <div class="slider__labels" aria-hidden="true">
+                            <span>8:00 AM</span>
+                            <span>12:00 PM</span>
+                            <span>4:00 PM</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <h2 class="group__title">Map Layers</h2>
+
+                    <ul class="toggles">
+                        <li class="toggle">
+                            <span class="toggle__label" id="lbl-buildings">3D Building Extrusions</span>
+                            <button type="button" class="switch is-on" role="switch" aria-checked="true"
+                                aria-labelledby="lbl-buildings" data-layer="buildings"></button>
+                        </li>
+                        <li class="toggle">
+                            <span class="toggle__label" id="lbl-shadows">Precomputed Shadow Overlay</span>
+                            <button type="button" class="switch is-on" role="switch" aria-checked="true"
+                                aria-labelledby="lbl-shadows" data-layer="shadows"></button>
+                        </li>
+                    </ul>
+                </div>
+            </section>
+
+            <section class="panel panel--compare" aria-label="Route comparison">
+                <h2 class="compare__heading">
+                    <button type="button" class="compare__header" id="compare-toggle" aria-expanded="true"
+                        aria-controls="compare-body">
+                        <span class="group__title">Route Comparison</span>
+                        <span class="compare__gain"
+                            title="Net shade gain: extra shade coverage of the shade-optimized route vs. the shortest path"
+                            aria-label="Net shade gain">Gain <strong data-bind="net-gain">—</strong></span>
+                        <svg class="compare__chevron" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="m6 15 6-6 6 6" fill="none" stroke="currentColor" stroke-width="2"
+                                stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
+                    </button>
+                </h2>
+
+                <div class="compare__body" id="compare-body">
+                    <article class="route--shortest">
+                        <h3 class="route__name">
+                            <span class="route__swatch" aria-hidden="true"></span>Shortest Path (Blue)
+                        </h3>
+                        <dl class="route__stats">
+                            <div class="stat">
+                                <dt>distance</dt>
+                                <dd data-bind="short-dist">—</dd>
+                            </div>
+                            <div class="stat">
+                                <dt>min</dt>
+                                <dd data-bind="short-time">—</dd>
+                            </div>
+                            <div class="stat">
+                                <dt>shaded</dt>
+                                <dd data-bind="short-shade">—</dd>
+                            </div>
+                        </dl>
+                    </article>
+
+                    <article class="route--shaded">
+                        <h3 class="route__name">
+                            <span class="route__swatch" aria-hidden="true"></span>Shade-Optimized (Orange)
+                        </h3>
+                        <dl class="route__stats">
+                            <div class="stat">
+                                <dt>distance</dt>
+                                <dd data-bind="shade-dist">—</dd>
+                            </div>
+                            <div class="stat">
+                                <dt>min</dt>
+                                <dd data-bind="shade-time">—</dd>
+                            </div>
+                            <div class="stat">
+                                <dt>shaded</dt>
+                                <dd data-bind="shade-shade">—</dd>
+                            </div>
+                        </dl>
+                    </article>
+
+
+                    <p class="compare__note" id="demo-note" role="status" hidden>Demo data: sample routes, not from the
+                        backend</p>
+                </div>
+            </section>
+        </div>
+    </aside>
+
+    <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+    <script src="../js/app.js"></script>
+</body>
+
+</html>
